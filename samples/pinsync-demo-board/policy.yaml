@@ -1,0 +1,19 @@
+allow_overwrite_master: false
+atomic_reject: true
+
+locked_nets:
+  - VCC
+  - 3V3
+  - GND
+  - VBAT
+
+allowed_actions:
+  - modify_footprint
+  - modify_value
+  - modify_silkscreen
+  - modify_note
+
+allowed_peripheral_refs:
+  - R3
+  - C5
+  - LED1
