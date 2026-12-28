@@ -1,6 +1,9 @@
 # PinSync Guard
 
 > **#嘉立创EDA AI生态热身赛**
+>
+> - **在线免装交互展台（GitHub Pages）**：https://cibaibib.github.io/pinsync-guard/
+> - **开源协议**：[MIT License](LICENSE)
 
 `pinsync-guard` 是一套叠加在嘉立创EDA专业版 `lceda-pro CLI` 之上的受控 PCB 改版 Agent。它通过解析嵌入式 C 头文件（`.h`）生成只读引脚契约，结合确定性护栏引擎与工程副本隔离（SHA-256 校验），防止 AI 改版意外破坏固件引脚映射、电源/地网络或主工程文件。
 

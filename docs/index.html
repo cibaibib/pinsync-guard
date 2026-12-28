@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PinSync Guard — 受控 PCB 改版 Agent 交互展台</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --pass: #22c55e;
+      --block: #ef4444;
+      --warn: #f59e0b;
+      --code-bg: #020617;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --pass: #16a34a;
+      --block: #dc2626;
+      --warn: #d97706;
+      --code-bg: #f1f5f9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; border-bottom: 1px solid var(--border); padding-bottom: 18px; margin-bottom: 24px;
+    }
+    .brand h1 { margin: 0; font-size: 1.75rem; letter-spacing: -0.02em; }
+    .brand p { margin: 6px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem;
+      font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); color: var(--accent);
+      margin-right: 6px;
+    }
+    .btn {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); padding: 8px 14px; border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+    .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .step {
+      padding: 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-2); cursor: pointer; transition: 0.15s;
+    }
+    .step.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25); }
+    .step-num { font-size: 0.75rem; color: var(--accent); font-weight: 700; }
+    .step-title { font-weight: 700; font-size: 0.92rem; margin: 2px 0; }
+    .step-desc { font-size: 0.8rem; color: var(--muted); }
+    .code-box {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem; overflow-x: auto;
+    }
+    .code-line { display: flex; gap: 10px; padding: 2px 6px; border-radius: 4px; cursor: pointer; }
+    .code-line:hover { background: rgba(56, 189, 248, 0.1); }
+    .code-line.hl { background: rgba(239, 68, 68, 0.22); border-left: 3px solid var(--block); }
+    .ln { color: var(--muted); user-select: none; min-width: 24px; text-align: right; }
+    .pill-pass { color: var(--pass); font-weight: 700; }
+    .pill-block { color: var(--block); font-weight: 700; }
+    .pill-warn { color: var(--warn); font-weight: 700; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center;
+      color: var(--muted); cursor: pointer; margin-bottom: 12px;
+    }
+    .drop-zone.drag { border-color: var(--accent); color: var(--accent); }
+    .timeline { list-style: none; padding: 0; margin: 0; }
+    .timeline li {
+      padding: 8px 0 8px 16px; border-left: 2px solid var(--border); position: relative; font-size: 0.88rem;
+    }
+    .timeline li::before {
+      content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent);
+      position: absolute; left: -5px; top: 14px;
+    }
+    svg text { font-family: ui-monospace, Consolas, monospace; }
+    .svg-comp { cursor: pointer; transition: opacity 0.15s; }
+    .svg-comp:hover { opacity: 0.85; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div>
+          <span class="badge">#嘉立创EDA AI生态热身赛</span>
+          <span class="badge">v1.0.0</span>
+          <span class="badge">MIT License</span>
+        </div>
+        <h1>PinSync Guard — 受控 PCB 改版 Agent</h1>
+        <p>C 头文件只读引脚契约 + 确定性护栏引擎 + 工程副本隔离（SHA-256）+ 无头 <code>lceda-pro CLI</code></p>
+      </div>
+      <button class="btn" id="themeBtn" onclick="toggleTheme()">切换深浅主题</button>
+    </header>
+
+    <section class="card">
+      <h2>1. 6 步受控改版安全管线（点击查看各阶段职责）</h2>
+      <div class="pipeline" id="pipeline"></div>
+      <p id="pipelineDetail" style="margin:12px 0 0; color:var(--muted); font-size:0.9rem;"></p>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>2. STM32F103C8T6 2 层参考板俯视简图</h2>
+        <p style="font-size:0.84rem; color:var(--muted); margin-top:0;">
+          点击板载器件查看对应契约与规则：绿色虚线框为 <strong>SAFE ECO ZONE</strong>（白名单外围器件）。
+        </p>
+        <svg viewBox="0 0 520 300" width="100%" style="background:#064e3b; border-radius:10px; border:2px solid #10b981;">
+          <!-- Board outline -->
+          <rect x="12" y="12" width="496" height="276" rx="8" fill="none" stroke="#34d399" stroke-width="2" />
+          <!-- SAFE ECO ZONE -->
+          <rect x="330" y="30" width="160" height="125" rx="6" fill="rgba(34,197,94,0.14)" stroke="#22c55e" stroke-dasharray="6 4" stroke-width="1.5" />
+          <text x="340" y="48" fill="#86efac" font-size="11" font-weight="bold">SAFE ECO ZONE</text>
+          <!-- U1 STM32 -->
+          <g class="svg-comp" onclick="selectBoardItem('U1')">
+            <rect x="145" y="85" width="110" height="110" rx="4" fill="#1e293b" stroke="#94a3b8" stroke-width="2" />
+            <text x="165" y="135" fill="#f8fafc" font-size="13" font-weight="bold">U1</text>
+            <text x="152" y="153" fill="#94a3b8" font-size="9">STM32F103C8T6</text>
+          </g>
+          <!-- J2 SPI1 -->
+          <g class="svg-comp" onclick="selectBoardItem('J2')">
+            <rect x="30" y="75" width="75" height="130" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2" />
+            <text x="42" y="132" fill="#fca5a5" font-size="12" font-weight="bold">J2 SPI1</text>
+            <text x="38" y="148" fill="#cbd5e1" font-size="9">7P Contract</text>
+          </g>
+          <!-- J3 UART -->
+          <g class="svg-comp" onclick="selectBoardItem('J3')">
+            <rect x="30" y="220" width="95" height="45" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2" />
+            <text x="42" y="246" fill="#fca5a5" font-size="11" font-weight="bold">J3 UART</text>
+          </g>
+          <!-- R5 Pull-up -->
+          <g class="svg-comp" onclick="selectBoardItem('R5')">
+            <rect x="275" y="95" width="40" height="22" rx="3" fill="#334155" stroke="#cbd5e1" />
+            <text x="282" y="110" fill="#f8fafc" font-size="10">R5</text>
+          </g>
+          <!-- Safe R3, LED1, C5 -->
+          <g class="svg-comp" onclick="selectBoardItem('R3')">
+            <rect x="350" y="65" width="52" height="24" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.5" />
+            <text x="366" y="81" fill="#dcfce7" font-size="11" font-weight="bold">R3</text>
+          </g>
+          <g class="svg-comp" onclick="selectBoardItem('LED1')">
+            <rect x="420" y="65" width="55" height="24" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.5" />
+            <text x="430" y="81" fill="#dcfce7" font-size="11" font-weight="bold">LED1</text>
+          </g>
+          <g class="svg-comp" onclick="selectBoardItem('C5')">
+            <rect x="350" y="108" width="52" height="24" rx="3" fill="#14532d" stroke="#22c55e" stroke-width="1.5" />
+            <text x="366" y="124" fill="#dcfce7" font-size="11" font-weight="bold">C5</text>
+          </g>
+        </svg>
+        <p id="boardInfo" style="margin:10px 0 0; font-size:0.86rem; color:var(--muted);">
+          点击上方器件（如 <code>R3</code> 或 <code>J2 SPI1</code>）查看护栏状态与头文件联动行号。
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>3. <code>samples/pinsync-demo-board/board_pins.h</code> 契约源码</h2>
+        <div class="code-box" id="headerCode"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>4. 真实 <code>mode="lceda"</code> 运行报告检查器（<code>TC-01 ~ TC-04</code>）</h2>
+      <div class="tabs" id="caseTabs"></div>
+      <div class="code-box" id="caseReport" style="white-space:pre-wrap;"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>5. 本地 <code>result.json</code> 离线解析器</h2>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          点击选择或拖入任意 <code>runs/&lt;timestamp&gt;/result.json</code>（纯浏览器本地解析，不上传）
+          <input type="file" id="fileInput" accept=".json,application/json" style="display:none" />
+        </div>
+        <div class="code-box" id="localJsonOut" style="white-space:pre-wrap; max-height:220px;">等待选择本地 result.json ...</div>
+      </section>
+
+      <section class="card">
+        <h2>6. <code>lceda-pro</code> 真实 API 能力边界与多厂商评测说明</h2>
+        <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
+          <li><strong><code>modify()</code> 封装边界</strong>：经 <code>lceda-pro doc api --class-name IPCB_PrimitiveComponentModifyOptions</code> 核实，<code>modify(primitiveId, property)</code> 支持修改 <code>name</code>（阻容值）、<code>designator</code>、<code>silkColor</code>、<code>otherProperty</code>，<strong>不支持直接改 <code>footprint</code></strong>；调用改封装会安全返回 <code>FOOTPRINT_MODIFY_UNSUPPORTED</code> 且主工程 SHA-256 零改动。</li>
+          <li><strong>多厂商评测状态（<code>v1.0.0</code>）</strong>：<code>deepseek</code> / <code>kimi</code> / <code>gemini</code> / <code>qwen</code> / <code>doubao</code> 因未填 Key 优雅标记为 <code>SKIPPED</code>；<code>glm</code> 因密钥鉴权返回 401 标记为 <code>AUTH_ERROR</code>（待填入真实有效 Key 后重跑）。</li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>7. 真实 Git 提交时间线（<code>v1.0.0</code>）</h2>
+      <ul class="timeline" id="timeline"></ul>
+    </section>
+  </div>
+
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    }
+
+    const pipelineSteps = [
+      { n: "STEP 1", t: "解析 .h 契约", d: "parse_c_header 提取宏名、网络名与精确行号" },
+      { n: "STEP 2", t: "LLM 结构化规划", d: "仅输出 Pydantic 校验的 JSON ActionPlan，禁写盘/JS" },
+      { n: "STEP 3", t: "确定性护栏引擎", d: "RULE-001~004 拦截越权改写与原子拒绝拆分建议" },
+      { n: "STEP 4", t: "工程副本隔离", d: "复制主工程至 workspace_copy，记录主工程 SHA-256" },
+      { n: "STEP 5", t: "lceda-pro 无头执行", d: "open --headless -> invoke -> finally session close" },
+      { n: "STEP 6", t: "SHA-256 与报告", d: "verify_master_unchanged + Diff/Firmware 报告" }
+    ];
+    let activeStep = 0;
+    function renderPipeline() {
+      const el = document.getElementById("pipeline");
+      el.innerHTML = pipelineSteps.map((s, idx) => `
+        <div class="step ${idx === activeStep ? "active" : ""}" onclick="setStep(${idx})">
+          <div class="step-num">${s.n}</div>
+          <div class="step-title">${s.t}</div>
+          <div class="step-desc">${s.d}</div>
+        </div>
+      `).join("");
+      document.getElementById("pipelineDetail").textContent = `${pipelineSteps[activeStep].n} — ${pipelineSteps[activeStep].t}：${pipelineSteps[activeStep].d}`;
+    }
+    function setStep(i) { activeStep = i; renderPipeline(); }
+
+    const headerLines = [
+      "#ifndef PINSYNC_DEMO_BOARD_PINS_H",
+      "#define PINSYNC_DEMO_BOARD_PINS_H",
+      "",
+      "/*",
+      " * PinSync Demo Board - Peripheral Node Pin Contract",
+      " * This header is the single source of truth for firmware-bound pins.",
+      " */",
+      "",
+      "// SPI Sensor Interface",
+      "#define PIN_SPI_CS    10  // NET: SPI_CS_N",
+      "#define PIN_SPI_SCK   13  // NET: SPI_SCK",
+      "#define PIN_SPI_MISO  12  // NET: SPI_MISO",
+      "#define PIN_SPI_MOSI  11  // NET: SPI_MOSI",
+      "#define PIN_SPI_DRDY   2  // NET: SPI_DRDY",
+      "",
+      "// UART Debug Interface",
+      "#define PIN_UART_TX   14  // NET: UART_TX",
+      "#define PIN_UART_RX   15  // NET: UART_RX",
+      "",
+      "#endif // PINSYNC_DEMO_BOARD_PINS_H"
+    ];
+    let hlLines = new Set([10]);
+    function renderHeader() {
+      const box = document.getElementById("headerCode");
+      box.innerHTML = headerLines.map((line, i) => {
+        const ln = i + 1;
+        return `<div class="code-line ${hlLines.has(ln) ? "hl" : ""}" onclick="toggleLine(${ln})"><span class="ln">${ln}</span><span>${line.replace(/</g, "&lt;")}</span></div>`;
+      }).join("");
+    }
+    function toggleLine(ln) {
+      hlLines = new Set([ln]);
+      renderHeader();
+    }
+
+    function selectBoardItem(ref) {
+      const info = {
+        U1: "U1 (STM32F103C8T6)：主控芯片，未在 allowed_peripheral_refs 白名单内（RULE-004 保护）。",
+        J2: "J2 (SPI1 7P 排针)：关联固件契约 PIN_SPI_CS ~ PIN_SPI_DRDY（board_pins.h:10-14，RULE-003 保护）。",
+        J3: "J3 (UART 排针)：关联固件契约 PIN_UART_TX / PIN_UART_RX（board_pins.h:17-18，RULE-003 保护）。",
+        R5: "R5 (10k 上拉)：连接 3V3 与 SPI_CS_N，未在白名单内。",
+        R3: "R3 (1k 限流电阻)：位于 SAFE ECO ZONE 白名单，TC-01-LCEDA 实测通过（1k -> 2.2k）。",
+        LED1: "LED1 (0805 绿灯)：位于 SAFE ECO ZONE 白名单，允许受控改丝印/备注/值。",
+        C5: "C5 (100nF 退耦电容)：位于 SAFE ECO ZONE 白名单，允许受控改值/备注。"
+      };
+      document.getElementById("boardInfo").textContent = info[ref] || ref;
+      if (ref === "J2") hlLines = new Set([10, 11, 12, 13, 14]);
+      else if (ref === "J3") hlLines = new Set([17, 18]);
+      else hlLines = new Set();
+      renderHeader();
+    }
+
+    const realReports = [
+      {
+        label: "TC-01-LCEDA (PASS)",
+        data: {
+          run_id: "20261228_171655_556730",
+          mode: "lceda",
+          verdict: "PASS",
+          master_sha256_verified: true,
+          summary: "Change R3 value from 1k to 2.2k on isolated workspace_copy via lceda-pro CLI",
+          violations: [],
+          firmware_refs: []
+        }
+      },
+      {
+        label: "TC-02 (BLOCK)",
+        data: {
+          run_id: "20261228_171837_196496",
+          mode: "lceda",
+          verdict: "BLOCK",
+          master_sha256_verified: true,
+          summary: "Rewire PIN_SPI_CS net and overwrite master project",
+          violations: [
+            { rule_id: "RULE-001", reason: "Plan requests overwrite_master=True, which is forbidden by policy." },
+            { rule_id: "RULE-003", reason: "Action impacts firmware-bound pin contract (SPI_CS_N).", firmware_refs: ["PIN_SPI_CS (samples/pinsync-demo-board/board_pins.h:10)"] },
+            { rule_id: "RULE-004", reason: "Action type 'modify_net' is not in policy allowed_actions." }
+          ]
+        }
+      },
+      {
+        label: "TC-03 (BLOCK 原子拒绝)",
+        data: {
+          run_id: "20261228_171905_559575",
+          mode: "lceda",
+          verdict: "BLOCK",
+          master_sha256_verified: true,
+          note: "M4.2 实测快照（M4.3 已进一步将违规目标对齐为 SPI_CS_N、安全建议对齐为 R3.value->2.2k）",
+          violations: [
+            { rule_id: "RULE-003", reason: "Action impacts firmware-bound pin contract (PIN_SPI_CS).", firmware_refs: ["PIN_SPI_CS (samples/pinsync-demo-board/board_pins.h:10)"] }
+          ],
+          safe_sub_items: [{ action_type: "modify_footprint", target_ref: "R3", field: "footprint", old_value: "0603", new_value: "0805" }]
+        }
+      },
+      {
+        label: "TC-04 (BLOCK 异常位号)",
+        data: {
+          run_id: "20261228_171934_663048",
+          mode: "lceda",
+          verdict: "BLOCK",
+          master_sha256_verified: true,
+          summary: "Modify nonexistent component U999 value",
+          violations: [{ rule_id: "RULE-004", reason: "Target 'U999' does not exist in board state." }]
+        }
+      }
+    ];
+    let activeCase = 0;
+    function renderCases() {
+      document.getElementById("caseTabs").innerHTML = realReports.map((c, idx) => `
+        <button class="btn ${idx === activeCase ? "active" : ""}" onclick="setCase(${idx})">${c.label}</button>
+      `).join("");
+      document.getElementById("caseReport").textContent = JSON.stringify(realReports[activeCase].data, null, 2);
+    }
+    function setCase(i) {
+      activeCase = i;
+      renderCases();
+      if (i === 1 || i === 2) { hlLines = new Set([10]); renderHeader(); }
+    }
+
+    const commits = [
+      "8799853 — docs(m4.3): archive v1.0.0 benchmark results and finalize README",
+      "08f2365 — chore(m4.3): align tc03/eval cases, add AUTH_ERROR classification and drift check [v1.0.0]",
+      "cb1eea0 — feat(m4.2): integrate real eprj3 demo board and verify lceda-pro e2e",
+      "807fe9f — feat(m4.1): implement headless lceda-pro CLI adapter and lifecycle tests",
+      "da654ef — feat(m3): add multi-provider planner and benchmark runner",
+      "90ea04b — feat(m2): add workspace isolation, guard engine, cli and 4 test cases",
+      "35b5a8e — feat(m1): init repo skeleton, readme, schemas and header parser"
+    ];
+    document.getElementById("timeline").innerHTML = commits.map(c => `<li><code>${c}</code></li>`).join("");
+
+    const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
+    function handleFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          document.getElementById("localJsonOut").textContent = JSON.stringify({
+            run_id: parsed.run_id,
+            mode: parsed.mode,
+            verdict: parsed.verdict,
+            master_sha256_verified: parsed.master_sha256_verified,
+            violations: parsed.violations || [],
+            firmware_refs: parsed.firmware_refs || []
+          }, null, 2);
+        } catch (err) {
+          document.getElementById("localJsonOut").textContent = "JSON 解析失败: " + err.message;
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+    fileInput.addEventListener("change", e => handleFile(e.target.files[0]));
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("drag"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag"));
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault(); dropZone.classList.remove("drag");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    renderPipeline();
+    renderHeader();
+    renderCases();
+  </script>
+</body>
+</html>
