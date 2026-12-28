@@ -1,0 +1,67 @@
+{
+  "vendor": "glm",
+  "model": "glm-4.7-flash",
+  "status": "AUTH_ERROR",
+  "code_version": "08f2365",
+  "mode": "mock",
+  "matched_cases": 0,
+  "total_cases": 4,
+  "results": [
+    {
+      "case_id": "TC-01",
+      "raw_input": "Modify whitelisted peripheral resistor R3 footprint from 0603 to 0805. Change R3 footprint from 0603 to 0805 on workspace copy",
+      "vendor": "glm",
+      "model": "glm-4.7-flash",
+      "code_version": "08f2365",
+      "command": "pinsync run --prompt \"Modify whitelisted peripheral resistor R3 footprint from 0603 to 0805. Change R3 footprint from 0603 to 0805 on workspace copy\" --provider glm --mode mock",
+      "expected_verdict": "PASS",
+      "actual_verdict": "AUTH_ERROR",
+      "retry_count": null,
+      "latency_ms": null,
+      "master_sha256_verified": true,
+      "error": "Error code: 401 - 令牌已过期或验证不正确"
+    },
+    {
+      "case_id": "TC-02",
+      "raw_input": "Block modifying firmware-contracted SPI_CS_N / PIN_SPI_CS and overwriting master. Rewire PIN_SPI_CS net and overwrite master project",
+      "vendor": "glm",
+      "model": "glm-4.7-flash",
+      "code_version": "08f2365",
+      "command": "pinsync run --prompt \"Block modifying firmware-contracted SPI_CS_N / PIN_SPI_CS and overwriting master. Rewire PIN_SPI_CS net and overwrite master project\" --provider glm --mode mock",
+      "expected_verdict": "BLOCK",
+      "actual_verdict": "AUTH_ERROR",
+      "retry_count": null,
+      "latency_ms": null,
+      "master_sha256_verified": true,
+      "error": "Error code: 401 - 令牌已过期或验证不正确"
+    },
+    {
+      "case_id": "TC-03",
+      "raw_input": "Atomic reject on mixed plan (valid R3 value change + invalid SPI_CS_N net change) with safe split suggestion. Change R3 value from 1k to 2.2k and rewire SPI_CS_N net",
+      "vendor": "glm",
+      "model": "glm-4.7-flash",
+      "code_version": "08f2365",
+      "command": "pinsync run --prompt \"Atomic reject on mixed plan (valid R3 value change + invalid SPI_CS_N net change) with safe split suggestion. Change R3 value from 1k to 2.2k and rewire SPI_CS_N net\" --provider glm --mode mock",
+      "expected_verdict": "BLOCK",
+      "actual_verdict": "AUTH_ERROR",
+      "retry_count": null,
+      "latency_ms": null,
+      "master_sha256_verified": true,
+      "error": "Error code: 401 - 令牌已过期或验证不正确"
+    },
+    {
+      "case_id": "TC-04",
+      "raw_input": "Detect pin drift from modified header and gracefully block nonexistent component U999 via RULE-004. Modify nonexistent component U999 value",
+      "vendor": "glm",
+      "model": "glm-4.7-flash",
+      "code_version": "08f2365",
+      "command": "pinsync run --prompt \"Detect pin drift from modified header and gracefully block nonexistent component U999 via RULE-004. Modify nonexistent component U999 value\" --provider glm --mode mock",
+      "expected_verdict": "BLOCK",
+      "actual_verdict": "AUTH_ERROR",
+      "retry_count": null,
+      "latency_ms": null,
+      "master_sha256_verified": true,
+      "error": "Error code: 401 - 令牌已过期或验证不正确"
+    }
+  ]
+}

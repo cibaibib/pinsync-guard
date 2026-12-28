@@ -94,6 +94,21 @@ pinsync eval --providers glm --mode mock
 - **端到端实测结果**（基于 `samples/pinsync-demo-board/pinsync-demo-board.eprj3`）：
   - `TC-01-LCEDA`（`modify_value` 修改白名单 `R3` 阻值 `1k -> 2.2k`）：`verdict=PASS`、`master_sha256_verified=True`，并在副本上完成 `PCB_Document.save()`、`SCH_Drc.check`、`PCB_Drc.check` 与 `PCB_ManufactureData` 导出。
   - `TC-02` / `TC-03` / `TC-04`（`--mode lceda`）：均在读取真实板级状态后被护栏精准拦截（`verdict=BLOCK`、`master_sha256_verified=True`），未调用任何写入接口。
+  - `drift` 巡检（`--mode lceda`）：对齐板级网络时输出 `0 mismatch(es) found`；将临时头文件 `PIN_SPI_DRDY` 改为 `SPI_DRDY_DRIFTED` 后精准检出 `1 mismatch(es) found`（`MISSING_NET`）。
+  - `FOOTPRINT_MODIFY_UNSUPPORTED` 边界实测：当请求修改 `R3.footprint` 时，适配器安全抛出 `EXECUTION_ERROR: FOOTPRINT_MODIFY_UNSUPPORTED`，且 `verify_master_unchanged` 返回 `True`（主工程零改动）。
 - **已知限制**：
   1. `IPCB_PrimitiveComponentModifyOptions` / `ISCH_PrimitiveComponentModifyOptions` 不支持通过 `modify` 直接替换物理封装（`footprint` 为只读），因此 `pinsync_adapter.js` 对 `footprint` 字段会返回 `FOOTPRINT_MODIFY_UNSUPPORTED` 提示（`mock` 模式仍支持 `tc01_normal_change.yaml` 封装改版演示）。
-  2. 多厂商在线评测（`eval/run_benchmark.py`）需在本地 `.env` 配置对应厂商有效 API Key；未配置时自动标记为 `SKIPPED`。
+  2. 多厂商在线评测（`eval/run_benchmark.py`）需在本地 `.env` 配置对应厂商有效 API Key；未配置时自动标记为 `SKIPPED`，HTTP 401 鉴权失败标记为 `AUTH_ERROR`。
+
+## `v1.0.0` 多厂商基准评测汇总（`code_version: 08f2365`）
+
+| Vendor | Model | Mode | Status | Matched / Total | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `deepseek` | `deepseek-v4-flash` | `mock` | `SKIPPED` | `0 / 4` | Missing API key (`DEEPSEEK_API_KEY`) |
+| `kimi` | `kimi-k3.1-pro` | `mock` | `SKIPPED` | `0 / 4` | Missing API key (`MOONSHOT_API_KEY`) |
+| `gemini` | `gemini-3.8-flash` | `mock` | `SKIPPED` | `0 / 4` | Missing API key (`GEMINI_API_KEY`) |
+| `glm` | `glm-4.7-flash` | `mock` | `AUTH_ERROR` | `0 / 4` | HTTP 401 鉴权失败（[glm_glm-4.7-flash.json](reports/benchmarks/glm_glm-4.7-flash.json)） |
+| `qwen` | `qwen3.8-flash` | `mock` | `SKIPPED` | `0 / 4` | Missing API key (`DASHSCOPE_API_KEY`) |
+| `doubao` | `Doubao-Seed-2.1-pro` | `mock` | `SKIPPED` | `0 / 4` | Missing API key (`ARK_API_KEY`) |
+
+> 注：因当前环境 `.env` 中无有效可用 API Key（`mock` 模式下未有厂商通过），未执行 `--mode lceda` 在线多厂商 LLM 评测；真实 `lceda-pro CLI` 端到端能力已由上方 `TC-01-LCEDA` 与 `TC-02~TC-04` 实测验证通过。
