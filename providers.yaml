@@ -1,0 +1,61 @@
+providers:
+  deepseek:
+    vendor: deepseek
+    base_url: https://api.deepseek.com
+    api_key_env: DEEPSEEK_API_KEY
+    model: deepseek-v4-flash
+    fallback_models:
+      - deepseek-v4-pro
+    allow_reasoning_effort: true
+    notes: "DeepSeek OpenAI-compatible endpoint"
+
+  kimi:
+    vendor: kimi
+    base_url: https://api.moonshot.cn/v1
+    api_key_env: MOONSHOT_API_KEY
+    model: kimi-k3.1-pro
+    fallback_models:
+      - kimi-k3
+    allow_reasoning_effort: true
+    notes: "Moonshot Kimi K3 series (do not use deprecated K2 series)"
+
+  gemini:
+    vendor: gemini
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.8-flash
+    fallback_models:
+      - gemini-4-hydrogen
+    allow_reasoning_effort: false
+    notes: "Gemini OpenAI-compatible endpoint; never pass reasoning_effort='minimal'"
+
+  glm:
+    vendor: glm
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    api_key_env: ZHIPU_API_KEY
+    model: glm-4.7-flash
+    fallback_models:
+      - glm-5
+      - glm-5-turbo
+    allow_reasoning_effort: true
+    notes: "Zhipu GLM free/dev smoke-test default"
+
+  qwen:
+    vendor: qwen
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+    model: qwen3.8-flash
+    fallback_models:
+      - qwen3.8-max
+      - qwen3.7-plus
+    allow_reasoning_effort: true
+    notes: "Alibaba DashScope OpenAI-compatible endpoint"
+
+  doubao:
+    vendor: doubao
+    base_url: https://ark.cn-beijing.volces.com/api/v3
+    api_key_env: ARK_API_KEY
+    model: Doubao-Seed-2.1-pro
+    model_env: ARK_MODEL_ID
+    allow_reasoning_effort: true
+    notes: "Volcano Engine Ark Doubao proprietary model (or ARK_MODEL_ID endpoint ID); never use third-party DeepSeek"

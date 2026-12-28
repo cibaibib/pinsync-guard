@@ -7,6 +7,7 @@ from typing import Literal, Optional
 import typer
 import yaml
 
+from pinsync.agent.planner import load_providers_config, plan_action
 from pinsync.contracts.header_parser import parse_c_header, save_contract_yaml
 from pinsync.eda_adapter.client import (
     apply_actions,
@@ -192,17 +193,95 @@ def show_diff(
 def run_prompt(
     prompt: str = typer.Option(..., "--prompt", help="Natural language PCB revision instruction."),
     provider: str = typer.Option("glm", "--provider", help="LLM provider name from providers.yaml."),
+    board_dir: Path = typer.Option(
+        Path("samples/pinsync-demo-board"), "--board-dir", help="Board project directory."
+    ),
+    header: Optional[Path] = typer.Option(
+        None, "--header", help="Path to firmware C header (.h)."
+    ),
+    policy_file: Optional[Path] = typer.Option(
+        None, "--policy", help="Path to policy.yaml."
+    ),
+    providers_file: Path = typer.Option(
+        Path("providers.yaml"), "--providers-file", help="Path to providers.yaml."
+    ),
+    runs_root: Path = typer.Option(
+        Path("runs"), "--runs-root", help="Root directory for isolated workspace runs."
+    ),
     mode: Literal["mock", "lceda"] = typer.Option(
         "mock", "--mode", help="EDA execution mode: mock or lceda."
     ),
-    json_output: bool = typer.Option(False, "--json", help="Print JSON output."),
+    json_output: bool = typer.Option(False, "--json", help="Print full RunReport JSON."),
 ) -> None:
-    """Run controlled PCB revision from natural language prompt (LLM planner wired in M3)."""
-    raise typer.Exit(
-        code=2
-    ) if False else typer.echo(
-        f"[M2 placeholder] `pinsync run` LLM planner for provider='{provider}', mode='{mode}' will be wired in Milestone 3."
+    """Run controlled PCB revision from natural language prompt via LLM planner."""
+    providers_cfg = load_providers_config(providers_file)
+    if provider not in providers_cfg:
+        raise typer.BadParameter(f"Unknown provider '{provider}' in {providers_file}")
+
+    header_path = header or (board_dir / "board_pins.h")
+    policy_path = policy_file or (board_dir / "policy.yaml")
+
+    contract = parse_c_header(header_path)
+    policy = yaml.safe_load(policy_path.read_text(encoding="utf-8"))
+    snapshot = prepare_workspace_copy(board_dir, runs_root)
+    board_state = read_board_state(snapshot.copy_dir, mode=mode)
+
+    context = {
+        "components": list(board_state.get("components", {}).keys()),
+        "board_state": board_state,
+        "pin_contract": [
+            {"macro_name": e.macro_name, "value": e.value, "net_name": e.net_name}
+            for e in contract.entries
+        ],
+        "policy": policy,
+    }
+
+    plan, meta = plan_action(prompt, context, providers_cfg[provider])
+    guard_result = evaluate_plan(plan, contract, policy, board_state)
+
+    changes: list[dict] = []
+    if guard_result.verdict == "PASS":
+        apply_res = apply_actions(snapshot.copy_dir, plan.actions, mode=mode)
+        changes = apply_res.get("changes", [])
+        run_drc_and_export(snapshot.copy_dir, snapshot.run_dir, mode=mode)
+
+    master_unchanged, changed_files = verify_master_unchanged(snapshot)
+    if not master_unchanged:
+        raise RuntimeError(
+            f"Master directory integrity check failed! Changed files: {changed_files}"
+        )
+
+    all_fw_refs = [
+        ref
+        for v in guard_result.violations
+        for ref in v.firmware_refs
+    ]
+    report = RunReport(
+        run_id=snapshot.run_dir.name,
+        mode=mode,
+        master_sha256_verified=master_unchanged,
+        verdict=guard_result.verdict,
+        plan=plan,
+        guard_result=guard_result,
+        violations=guard_result.violations,
+        firmware_refs=all_fw_refs,
     )
+    hw_diff_path, fw_impact_path = write_reports(report, snapshot.run_dir, changes=changes)
+
+    if json_output:
+        typer.echo(
+            json.dumps(
+                {"planner_meta": meta, "report": report.model_dump(mode="json")},
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        typer.echo(
+            f"[{meta['vendor']}/{meta['model']}] mode={mode} verdict={report.verdict} "
+            f"retry={meta['retry_count']} master_sha256_verified={report.master_sha256_verified}"
+        )
+        typer.echo(f"  - reports: {hw_diff_path.as_posix()}, {fw_impact_path.as_posix()}")
 
 
 @app.command("eval")
@@ -213,8 +292,25 @@ def run_eval(
     mode: Literal["mock", "lceda"] = typer.Option(
         "mock", "--mode", help="EDA execution mode: mock or lceda."
     ),
+    json_output: bool = typer.Option(False, "--json", help="Print JSON summary."),
 ) -> None:
-    """Run multi-provider benchmark evaluation (wired in M3)."""
-    typer.echo(
-        f"[M2 placeholder] `pinsync eval` (providers={providers}, mode={mode}) will be wired in Milestone 3."
+    """Run multi-provider benchmark evaluation across TC-01 ~ TC-04."""
+    from eval.run_benchmark import run_benchmark
+
+    provider_list = (
+        [p.strip() for p in providers.split(",") if p.strip()]
+        if providers
+        else None
     )
+    summary = run_benchmark(providers=provider_list, mode=mode)
+    if json_output:
+        typer.echo(json.dumps(summary, ensure_ascii=False, indent=2))
+    else:
+        typer.echo(
+            f"Benchmark completed (mode={mode}). Summary written to {summary['summary_path']}"
+        )
+        for row in summary["providers"]:
+            typer.echo(
+                f"  - {row['vendor']} ({row['model']}): {row['status']} "
+                f"[{row['passed_cases']}/{row['total_cases']}] ({row['reason']})"
+            )
