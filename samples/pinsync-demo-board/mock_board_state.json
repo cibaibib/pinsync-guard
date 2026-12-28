@@ -1,0 +1,65 @@
+{
+  "board_name": "pinsync-demo-board",
+  "components": {
+    "R3": {
+      "footprint": "0603",
+      "value": "10k",
+      "silkscreen": "R3",
+      "note": "SPI CS pull-up",
+      "nets": ["VCC", "SPI_CS_N"]
+    },
+    "C5": {
+      "footprint": "0603",
+      "value": "100nF",
+      "silkscreen": "C5",
+      "note": "3V3 decoupling",
+      "nets": ["3V3", "GND"]
+    },
+    "LED1": {
+      "footprint": "0805",
+      "value": "GREEN",
+      "silkscreen": "LED1",
+      "note": "Status indicator",
+      "nets": ["3V3", "GND"]
+    },
+    "U1": {
+      "footprint": "QFN-24",
+      "value": "MCU_NODE",
+      "silkscreen": "U1",
+      "note": "Main controller",
+      "nets": [
+        "3V3",
+        "GND",
+        "SPI_CS_N",
+        "SPI_SCK",
+        "SPI_MISO",
+        "SPI_MOSI",
+        "SPI_DRDY_N",
+        "UART_TXD",
+        "UART_RXD"
+      ]
+    }
+  },
+  "nets": {
+    "VCC": {"locked": true},
+    "3V3": {"locked": true},
+    "GND": {"locked": true},
+    "VBAT": {"locked": true},
+    "SPI_CS_N": {"locked": false},
+    "SPI_SCK": {"locked": false},
+    "SPI_MISO": {"locked": false},
+    "SPI_MOSI": {"locked": false},
+    "SPI_DRDY_N": {"locked": false},
+    "UART_TXD": {"locked": false},
+    "UART_RXD": {"locked": false}
+  },
+  "pin_map": {
+    "10": "SPI_CS_N",
+    "13": "SPI_SCK",
+    "12": "SPI_MISO",
+    "11": "SPI_MOSI",
+    "2": "SPI_DRDY_N",
+    "14": "UART_TXD",
+    "15": "UART_RXD"
+  }
+}

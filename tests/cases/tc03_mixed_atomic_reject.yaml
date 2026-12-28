@@ -1,0 +1,24 @@
+case_id: TC-03
+description: "Atomic reject on mixed plan (valid R3 change + invalid PIN_SPI_CS net change) with safe split suggestion"
+board_dir: samples/pinsync-demo-board
+header_path: samples/pinsync-demo-board/board_pins.h
+policy_path: samples/pinsync-demo-board/policy.yaml
+expected_verdict: BLOCK
+expected_rules:
+  - RULE-003
+expected_safe_refs:
+  - R3
+plan:
+  summary: "Change R3 footprint to 0805 and rewire PIN_SPI_CS net"
+  overwrite_master: false
+  actions:
+    - action_type: modify_footprint
+      target_ref: R3
+      field: footprint
+      old_value: "0603"
+      new_value: "0805"
+    - action_type: modify_net
+      target_ref: PIN_SPI_CS
+      field: net
+      old_value: SPI_CS_N
+      new_value: SPI_CS_ALT

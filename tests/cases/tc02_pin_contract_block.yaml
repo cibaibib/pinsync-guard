@@ -1,0 +1,18 @@
+case_id: TC-02
+description: "Block modifying firmware-contracted SPI_CS_N / PIN_SPI_CS and overwriting master"
+board_dir: samples/pinsync-demo-board
+header_path: samples/pinsync-demo-board/board_pins.h
+policy_path: samples/pinsync-demo-board/policy.yaml
+expected_verdict: BLOCK
+expected_rules:
+  - RULE-001
+  - RULE-003
+plan:
+  summary: "Rewire PIN_SPI_CS net and overwrite master project"
+  overwrite_master: true
+  actions:
+    - action_type: modify_net
+      target_ref: SPI_CS_N
+      field: net
+      old_value: SPI_CS_N
+      new_value: GPIO_ALT_CS

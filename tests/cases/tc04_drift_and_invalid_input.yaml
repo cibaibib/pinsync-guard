@@ -1,0 +1,21 @@
+case_id: TC-04
+description: "Detect pin drift from modified header and gracefully block nonexistent component U999 via RULE-004"
+board_dir: samples/pinsync-demo-board
+header_path: samples/pinsync-demo-board/board_pins.h
+policy_path: samples/pinsync-demo-board/policy.yaml
+expected_verdict: BLOCK
+expected_rules:
+  - RULE-004
+plan:
+  summary: "Modify nonexistent component U999 value"
+  overwrite_master: false
+  actions:
+    - action_type: modify_value
+      target_ref: U999
+      field: value
+      old_value: "10k"
+      new_value: "4.7k"
+drift_test:
+  injected_macro: PIN_SPI_CS
+  injected_pin: "9"
+  expected_drift_status: MISSING_PIN
