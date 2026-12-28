@@ -19,14 +19,14 @@ def get_lceda_executable() -> str:
 
 
 def _find_eprj_project(project_dir: Path) -> Path:
-    """Locate a .eprj3/.eprj2/.eprj project file or folder inside project_dir."""
-    base = Path(project_dir)
+    """Locate a .eprj3/.eprj2/.eprj project file or folder inside project_dir (resolved to absolute path)."""
+    base = Path(project_dir).resolve()
     if base.is_file() and base.suffix.lower() in {".eprj3", ".eprj2", ".eprj"}:
         return base
     for ext in ("*.eprj3", "*.eprj2", "*.eprj"):
         matches = sorted(base.glob(ext))
         if matches:
-            return matches[0]
+            return matches[0].resolve()
     raise FileNotFoundError(f"No .eprj3/.eprj2/.eprj project found in {base}")
 
 

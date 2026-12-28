@@ -11,10 +11,10 @@
 #define PIN_SPI_SCK   13  // NET: SPI_SCK
 #define PIN_SPI_MISO  12  // NET: SPI_MISO
 #define PIN_SPI_MOSI  11  // NET: SPI_MOSI
-#define PIN_SPI_DRDY   2  // NET: SPI_DRDY_N
+#define PIN_SPI_DRDY   2  // NET: SPI_DRDY
 
 // UART Debug Interface
-#define PIN_UART_TX   14  // NET: UART_TXD
-#define PIN_UART_RX   15  // NET: UART_RXD
+#define PIN_UART_TX   14  // NET: UART_TX
+#define PIN_UART_RX   15  // NET: UART_RX
 
 #endif // PINSYNC_DEMO_BOARD_PINS_H

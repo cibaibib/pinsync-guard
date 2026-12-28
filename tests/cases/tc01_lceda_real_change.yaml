@@ -1,0 +1,16 @@
+case_id: TC-01-LCEDA
+description: "Modify whitelisted peripheral resistor R3 value from 1k to 2.2k on real .eprj3 board copy"
+board_dir: samples/pinsync-demo-board
+header_path: samples/pinsync-demo-board/board_pins.h
+policy_path: samples/pinsync-demo-board/policy.yaml
+expected_verdict: PASS
+expected_rules: []
+plan:
+  summary: "Change R3 value from 1k to 2.2k on isolated workspace_copy via lceda-pro CLI"
+  overwrite_master: false
+  actions:
+    - action_type: modify_value
+      target_ref: R3
+      field: value
+      old_value: "1k"
+      new_value: "2.2k"

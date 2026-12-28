@@ -80,7 +80,20 @@ pinsync drift --header samples/pinsync-demo-board/board_pins.h --mode mock
 # 4. 自然语言受控改版（接入 LLM Planner）
 pinsync run --prompt "将 R3 封装从 0603 改为 0805" --provider glm --mode mock
 
-# 5. 查看改版 Diff / 批量模型评测
+# 5. 真实 lceda-pro CLI 端到端验收（无头副本改版 + DRC 复检）
+pinsync check --case tests/cases/tc01_lceda_real_change.yaml --mode lceda
+
+# 6. 查看改版 Diff / 批量模型评测
 pinsync diff --run-dir runs/<timestamp>
 pinsync eval --providers glm --mode mock
 ```
+
+## 真实 `lceda-pro CLI` 联调实测与已知限制
+
+- **实测环境**：`JLCEDA Pro 4.1.140.8cc86230`（`--headless` 无头模式，`try...finally` 自动 `session close`，零残留会话）。
+- **端到端实测结果**（基于 `samples/pinsync-demo-board/pinsync-demo-board.eprj3`）：
+  - `TC-01-LCEDA`（`modify_value` 修改白名单 `R3` 阻值 `1k -> 2.2k`）：`verdict=PASS`、`master_sha256_verified=True`，并在副本上完成 `PCB_Document.save()`、`SCH_Drc.check`、`PCB_Drc.check` 与 `PCB_ManufactureData` 导出。
+  - `TC-02` / `TC-03` / `TC-04`（`--mode lceda`）：均在读取真实板级状态后被护栏精准拦截（`verdict=BLOCK`、`master_sha256_verified=True`），未调用任何写入接口。
+- **已知限制**：
+  1. `IPCB_PrimitiveComponentModifyOptions` / `ISCH_PrimitiveComponentModifyOptions` 不支持通过 `modify` 直接替换物理封装（`footprint` 为只读），因此 `pinsync_adapter.js` 对 `footprint` 字段会返回 `FOOTPRINT_MODIFY_UNSUPPORTED` 提示（`mock` 模式仍支持 `tc01_normal_change.yaml` 封装改版演示）。
+  2. 多厂商在线评测（`eval/run_benchmark.py`）需在本地 `.env` 配置对应厂商有效 API Key；未配置时自动标记为 `SKIPPED`。

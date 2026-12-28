@@ -34,9 +34,9 @@
         "SPI_SCK",
         "SPI_MISO",
         "SPI_MOSI",
-        "SPI_DRDY_N",
-        "UART_TXD",
-        "UART_RXD"
+        "SPI_DRDY",
+        "UART_TX",
+        "UART_RX"
       ]
     }
   },
@@ -49,17 +49,17 @@
     "SPI_SCK": {"locked": false},
     "SPI_MISO": {"locked": false},
     "SPI_MOSI": {"locked": false},
-    "SPI_DRDY_N": {"locked": false},
-    "UART_TXD": {"locked": false},
-    "UART_RXD": {"locked": false}
+    "SPI_DRDY": {"locked": false},
+    "UART_TX": {"locked": false},
+    "UART_RX": {"locked": false}
   },
   "pin_map": {
     "10": "SPI_CS_N",
     "13": "SPI_SCK",
     "12": "SPI_MISO",
     "11": "SPI_MOSI",
-    "2": "SPI_DRDY_N",
-    "14": "UART_TXD",
-    "15": "UART_RXD"
+    "2": "SPI_DRDY",
+    "14": "UART_TX",
+    "15": "UART_RX"
   }
 }

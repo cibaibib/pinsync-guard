@@ -6,7 +6,34 @@ const cliArgs = typeof __CLI__ !== "undefined" && __CLI__.args ? __CLI__.args : 
 const action = cliArgs.action;
 const payload = cliArgs.payload || {};
 
+async function ensurePcbOpen() {
+  for (let i = 0; i < 15; i++) {
+    const pcbs = await eda.dmt_Pcb.getAllPcbsInfo();
+    if (Array.isArray(pcbs) && pcbs.length > 0) {
+      await eda.dmt_EditorControl.openDocument(pcbs[0].uuid);
+      await new Promise((r) => setTimeout(r, 1000));
+      return pcbs[0];
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error("PCB_NOT_READY: No PCB document found after waiting");
+}
+
+async function ensureSchematicOpen() {
+  for (let i = 0; i < 15; i++) {
+    const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
+    if (Array.isArray(pages) && pages.length > 0) {
+      await eda.dmt_EditorControl.openDocument(pages[0].uuid);
+      await new Promise((r) => setTimeout(r, 1000));
+      return pages[0];
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw new Error("SCHEMATIC_NOT_READY: No schematic page found after waiting");
+}
+
 async function handleReadBoardState() {
+  await ensurePcbOpen();
   const pcbComponents = await eda.pcb_PrimitiveComponent.getAll();
   const pcbNets = await eda.pcb_Net.getAllNets();
 
@@ -62,6 +89,7 @@ async function handleReadBoardState() {
 }
 
 async function handleApplyActions() {
+  await ensurePcbOpen();
   const actions = Array.isArray(payload.actions) ? payload.actions : [];
   const pcbComponents = await eda.pcb_PrimitiveComponent.getAll();
   const byDesignator = {};
@@ -122,7 +150,9 @@ async function handleApplyActions() {
 }
 
 async function handleRunDrcAndExport() {
+  await ensureSchematicOpen();
   const schDrcPassed = await eda.sch_Drc.check(true, false, false);
+  await ensurePcbOpen();
   const pcbDrcPassed = await eda.pcb_Drc.check(true, false, false);
 
   const bomFile = await eda.pcb_ManufactureData.getBomFile("pinsync_bom", "csv");
