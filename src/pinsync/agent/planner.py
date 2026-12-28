@@ -61,7 +61,8 @@ def plan_action(
     client_factory: Callable[..., Any] | None = None,
 ) -> tuple[ActionPlan, dict]:
     """Generate a Pydantic-validated ActionPlan via an OpenAI-compatible provider (max 1 retry)."""
-    load_dotenv()
+    if client_factory is None:
+        load_dotenv(override=True)
 
     api_key_env = provider_cfg["api_key_env"]
     api_key = os.environ.get(api_key_env, "").strip()

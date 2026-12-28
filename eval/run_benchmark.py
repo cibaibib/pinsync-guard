@@ -9,6 +9,7 @@ from typing import Any, Callable, Literal
 
 import yaml
 from dotenv import load_dotenv
+from openai import AuthenticationError
 
 from pinsync.agent.planner import (
     load_providers_config,
@@ -48,6 +49,13 @@ def _build_case_prompt(case_data: dict) -> str:
     return f"{desc}. {summary}".strip()
 
 
+def _is_auth_error(exc: Exception) -> bool:
+    if isinstance(exc, AuthenticationError):
+        return True
+    msg = str(exc)
+    return "401" in msg or "Authentication" in msg or "Invalid API-key" in msg or "令牌已过期" in msg
+
+
 def run_benchmark(
     providers: list[str] | None = None,
     mode: Literal["mock", "lceda"] = "mock",
@@ -58,10 +66,21 @@ def run_benchmark(
     client_factory: Callable[..., Any] | None = None,
 ) -> dict:
     """Run TC-01~TC-04 across selected providers, skipping any missing API keys."""
-    load_dotenv()
+    if client_factory is None:
+        load_dotenv(override=True)
     all_cfgs = load_providers_config(providers_path)
     selected = providers if providers else list(all_cfgs.keys())
-    case_paths = cases if cases is not None else DEFAULT_CASES
+    if cases is not None:
+        case_paths = cases
+    elif mode == "lceda":
+        case_paths = [
+            Path("tests/cases/tc01_lceda_real_change.yaml"),
+            Path("tests/cases/tc02_pin_contract_block.yaml"),
+            Path("tests/cases/tc03_mixed_atomic_reject.yaml"),
+            Path("tests/cases/tc04_drift_and_invalid_input.yaml"),
+        ]
+    else:
+        case_paths = DEFAULT_CASES
 
     out_dir.mkdir(parents=True, exist_ok=True)
     code_version = _get_git_version()
@@ -117,7 +136,9 @@ def run_benchmark(
 
             prompt = _build_case_prompt(case_data)
             context = {
+                "mode": mode,
                 "components": list(board_state.get("components", {}).keys()),
+                "nets": list(board_state.get("nets", {}).keys()),
                 "board_state": board_state,
                 "pin_contract": [
                     {
@@ -128,6 +149,11 @@ def run_benchmark(
                     for e in contract.entries
                 ],
                 "policy": policy,
+                "constraints": (
+                    "Use modify_value or modify_note on whitelisted components; do not use modify_footprint in lceda mode."
+                    if mode == "lceda"
+                    else "Follow policy allowed_actions and allowed_peripheral_refs."
+                ),
             }
 
             cmd_str = (
@@ -167,6 +193,7 @@ def run_benchmark(
                 )
             except Exception as exc:
                 unchanged, _ = verify_master_unchanged(snapshot)
+                verdict_label = "AUTH_ERROR" if _is_auth_error(exc) else "ERROR"
                 case_results.append(
                     {
                         "case_id": case_id,
@@ -176,7 +203,7 @@ def run_benchmark(
                         "code_version": code_version,
                         "command": cmd_str,
                         "expected_verdict": expected_verdict,
-                        "actual_verdict": "ERROR",
+                        "actual_verdict": verdict_label,
                         "retry_count": None,
                         "latency_ms": None,
                         "master_sha256_verified": unchanged,
@@ -186,9 +213,14 @@ def run_benchmark(
 
         safe_model = model_name.replace("/", "_").replace(":", "_")
         vendor_file = out_dir / f"{vendor_key}_{safe_model}.json"
+        all_auth_err = bool(case_results) and all(
+            r.get("actual_verdict") == "AUTH_ERROR" for r in case_results
+        )
+        vendor_status = "AUTH_ERROR" if all_auth_err else "COMPLETED"
         vendor_payload = {
             "vendor": vendor_key,
             "model": model_name,
+            "status": vendor_status,
             "code_version": code_version,
             "mode": mode,
             "matched_cases": matched_count,
@@ -203,7 +235,7 @@ def run_benchmark(
             {
                 "vendor": vendor_key,
                 "model": model_name,
-                "status": "COMPLETED",
+                "status": vendor_status,
                 "reason": vendor_file.as_posix(),
                 "passed_cases": matched_count,
                 "total_cases": len(case_paths),

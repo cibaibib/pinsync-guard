@@ -113,7 +113,8 @@ def test_tc03_mixed_atomic_reject(tmp_path: Path) -> None:
     assert report.verdict == case_data["expected_verdict"] == "BLOCK"
     assert report.guard_result is not None
     assert [a.target_ref for a in report.guard_result.safe_sub_items] == ["R3"]
-    assert [a.target_ref for a in report.guard_result.blocked_sub_items] == ["PIN_SPI_CS"]
+    assert report.guard_result.safe_sub_items[0].new_value == "2.2k"
+    assert [a.target_ref for a in report.guard_result.blocked_sub_items] == ["SPI_CS_N"]
 
 
 def test_tc04_invalid_target_and_drift_detection(tmp_path: Path) -> None:

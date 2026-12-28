@@ -12,38 +12,39 @@ def detect_drift(contract: PinContract, board_state: dict) -> list[dict]:
     drifts: list[dict] = []
 
     for entry in contract.entries:
-        actual_net = pin_map.get(entry.value)
-        if actual_net is None:
+        if pin_map:
+            actual_net = pin_map.get(entry.value)
+            if actual_net is None:
+                drifts.append(
+                    {
+                        "macro_name": entry.macro_name,
+                        "pin_value": entry.value,
+                        "expected_net": entry.net_name,
+                        "actual_net": None,
+                        "file_path": entry.file_path,
+                        "line_number": entry.line_number,
+                        "status": "MISSING_PIN",
+                    }
+                )
+            elif entry.net_name and actual_net != entry.net_name:
+                drifts.append(
+                    {
+                        "macro_name": entry.macro_name,
+                        "pin_value": entry.value,
+                        "expected_net": entry.net_name,
+                        "actual_net": actual_net,
+                        "file_path": entry.file_path,
+                        "line_number": entry.line_number,
+                        "status": "NET_MISMATCH",
+                    }
+                )
+        elif entry.net_name and entry.net_name not in nets:
             drifts.append(
                 {
                     "macro_name": entry.macro_name,
                     "pin_value": entry.value,
                     "expected_net": entry.net_name,
                     "actual_net": None,
-                    "file_path": entry.file_path,
-                    "line_number": entry.line_number,
-                    "status": "MISSING_PIN",
-                }
-            )
-        elif entry.net_name and actual_net != entry.net_name:
-            drifts.append(
-                {
-                    "macro_name": entry.macro_name,
-                    "pin_value": entry.value,
-                    "expected_net": entry.net_name,
-                    "actual_net": actual_net,
-                    "file_path": entry.file_path,
-                    "line_number": entry.line_number,
-                    "status": "NET_MISMATCH",
-                }
-            )
-        elif entry.net_name and nets and entry.net_name not in nets:
-            drifts.append(
-                {
-                    "macro_name": entry.macro_name,
-                    "pin_value": entry.value,
-                    "expected_net": entry.net_name,
-                    "actual_net": actual_net,
                     "file_path": entry.file_path,
                     "line_number": entry.line_number,
                     "status": "MISSING_NET",

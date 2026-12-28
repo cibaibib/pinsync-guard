@@ -166,15 +166,15 @@ def test_benchmark_skips_missing_keys_and_runs_stubbed_provider(
                 "overwrite_master": False,
                 "actions": [
                     {
-                        "action_type": "modify_footprint",
+                        "action_type": "modify_value",
                         "target_ref": "R3",
-                        "field": "footprint",
-                        "old_value": "0603",
-                        "new_value": "0805",
+                        "field": "value",
+                        "old_value": "1k",
+                        "new_value": "2.2k",
                     },
                     {
                         "action_type": "modify_net",
-                        "target_ref": "PIN_SPI_CS",
+                        "target_ref": "SPI_CS_N",
                         "field": "net",
                         "old_value": "SPI_CS_N",
                         "new_value": "SPI_CS_ALT",
@@ -213,3 +213,35 @@ def test_benchmark_skips_missing_keys_and_runs_stubbed_provider(
     assert by_vendor["glm"]["passed_cases"] == 4
     assert (out_dir / "glm_glm-4.7-flash.json").exists()
     assert (out_dir / "summary.md").exists()
+
+
+def test_benchmark_classifies_http_401_as_auth_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ZHIPU_API_KEY", "invalid-stub-key")
+
+    class _AuthFailCompletions:
+        def create(self, **kwargs):
+            raise RuntimeError("Error code: 401 - Authentication Fails")
+
+    class _AuthFailChat:
+        def __init__(self):
+            self.completions = _AuthFailCompletions()
+
+    class _AuthFailClient:
+        def __init__(self, **kwargs):
+            self.chat = _AuthFailChat()
+
+    out_dir = tmp_path / "benchmarks_401"
+    summary = run_benchmark(
+        providers=["glm"],
+        mode="mock",
+        out_dir=out_dir,
+        runs_root=tmp_path / "runs",
+        cases=[Path("tests/cases/tc01_normal_change.yaml")],
+        client_factory=lambda **kwargs: _AuthFailClient(**kwargs),
+    )
+    assert summary["providers"][0]["status"] == "AUTH_ERROR"
+    report = json.loads((out_dir / "glm_glm-4.7-flash.json").read_text(encoding="utf-8"))
+    assert report["status"] == "AUTH_ERROR"
+    assert report["results"][0]["actual_verdict"] == "AUTH_ERROR"
